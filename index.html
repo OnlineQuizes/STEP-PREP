@@ -6473,16 +6473,63 @@
       quizData.forEach(q => {
         userAnswers[q.n] = q.ans;
         correctTracker[q.n] = true;
+        localStorage.setItem(`step-answer-q${q.n}`, q.ans);
+
+        const card = document.querySelector(`[data-qnum="${q.n}"]`);
+        if (!card) return;
+
+        const correctIdx = letters.indexOf(q.ans);
+        const labels = card.querySelectorAll('.option-label');
+        labels.forEach(l => l.classList.remove('correct-answer','incorrect-answer','font-bold'));
+        
+        if (labels[correctIdx]) {
+          labels[correctIdx].classList.add('correct-answer','font-bold');
+          const input = labels[correctIdx].querySelector('input');
+          if (input) input.checked = true;
+        }
+        
+        const feedback = document.getElementById(`feedback-${q.n}`);
+        if (feedback) {
+          feedback.className = 'answer-feedback answer-correct animate-fade-up';
+          feedback.innerHTML = `<span class="font-bold text-primary dark:text-p">✅ Correct Answer: ${q.ans.toUpperCase()}</span>`;
+          feedback.classList.remove('hidden');
+        }
+
+        revealPart(q.n);
       });
 
-      buildQuestions();
       updateProgress();
       updateAnalyticsDashboard(false);
     }
 
     function hideAllAnswers() {
-      resetQuizDataOnly();
-      buildQuestions();
+      if (currentMode !== 'training') return;
+
+      quizData.forEach(q => {
+        localStorage.removeItem(`step-answer-q${q.n}`);
+        
+        const card = document.querySelector(`[data-qnum="${q.n}"]`);
+        if (!card) return;
+
+        card.querySelectorAll('.option-label').forEach(l => l.classList.remove('correct-answer','incorrect-answer','font-bold'));
+        card.querySelectorAll('input[type="radio"]').forEach(r => {
+          r.checked = false;
+          r.disabled = false;
+        });
+
+        const fb = document.getElementById(`feedback-${q.n}`);
+        if (fb) {
+          fb.classList.add('hidden');
+          fb.innerHTML = '';
+        }
+
+        const rev = document.getElementById(`reveal-${q.n}`);
+        if (rev) rev.style.display = 'none';
+      });
+
+      userAnswers = {};
+      correctTracker = {};
+      
       updateProgress();
       
       // Reset dashboard
